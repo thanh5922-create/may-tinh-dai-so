@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Máy Tính Đại Số</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Nerdamer Math Engine -->
+    <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/nerdamer.core.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Algebra.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Calculus.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Solve.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Extra.js"></script>
+    <!-- MathJax for Beautiful Rendering -->
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
+        body { font-family: 'Roboto', sans-serif; }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .math-btn { font-family: 'Times New Roman', serif; font-style: italic; font-weight: bold; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen text-slate-800 flex flex-col md:flex-row">
+
+    <!-- SIDEBAR HISTORY -->
+    <div class="w-full md:w-64 bg-white border-r border-gray-200 h-auto md:h-screen overflow-y-auto flex-shrink-0 order-2 md:order-1 hidden md:block" id="history-sidebar">
+        <div class="p-4 bg-gray-50 border-b border-gray-200 font-bold text-gray-700 flex justify-between items-center">
+            <span>Lịch sử</span>
+            <button onclick="clearHistory()" class="text-xs text-red-500 hover:text-red-700">Xóa</button>
+        </div>
+        <div id="history-list" class="p-2 space-y-2">
+            <div class="text-center text-xs text-gray-400 mt-4 italic">Chưa có dữ liệu</div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="flex-1 p-4 md:p-6 overflow-y-auto order-1 md:order-2 h-screen">
+        
+        <div class="max-w-3xl mx-auto">
+            <!-- Header -->
+            <div class="text-center mb-6">
+                <h1 class="text-3xl font-bold text-blue-700 uppercase tracking-wide">MÁY TÍNH</h1>
+                <button onclick="toggleHistory()" class="md:hidden mt-2 text-blue-600 text-sm underline">Xem lịch sử</button>
+            </div>
+
+            <!-- Main Card -->
+            <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-200 min-h-[400px]">
+                
+                <!-- STEP 1: Variable Configuration -->
+                <div id="step-1" class="fade-in">
+                    <h2 class="text-lg font-bold mb-4 text-blue-800 border-b pb-2">Bước 1: Thiết lập biến</h2>
+                    
+                    <div class="mb-4 flex items-end gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Số lượng biến:</label>
+                            <input type="number" id="num-vars-input" min="1" max="10" value="1" class="w-20 p-2 border border-blue-300 rounded text-center font-bold text-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <button onclick="generateVarInputs()" class="px-4 py-2 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 font-medium text-sm h-11">Cập nhật</button>
+                    </div>
+
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Tên biến:</label>
+                        <div id="dynamic-vars-container" class="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                            <!-- Generated inputs -->
+                        </div>
+                    </div>
+
+                    <button onclick="goToStep2()" class="w-full bg-blue-600 text-white py-3 rounded-lg font-bold shadow hover:bg-blue-700 transition-colors">
+                        Tiếp theo &rarr;
+                    </button>
+                </div>
+
+                <!-- STEP 2: Input Expression -->
+                <div id="step-2" class="hidden fade-in">
+                    <div class="flex justify-between items-center mb-4 border-b pb-2">
+                        <h2 class="text-lg font-bold text-blue-800">Bước 2: Nhập bài toán</h2>
+                        <button onclick="resetApp()" class="text-xs text-red-500 hover:text-red-700 font-medium border px-2 py-1 rounded">⟲ Nhập lại</button>
+                    </div>
+
+                    <!-- Removed Instructions per request -->
+
+                    <!-- Toolbar -->
+                    <div class="grid grid-cols-5 sm:grid-cols-10 gap-2 mb-3">
+                        <button onclick="insertMath('=')" class="math-btn bg-indigo-100 text-indigo-800 hover:bg-indigo-200 p-2 rounded border border-indigo-200">=</button>
+                        <button onclick="insertMath('sqrt(')" class="math-btn bg-gray-100 hover:bg-gray-200 p-2 rounded">√</button>
+                        <button onclick="insertMath('^')" class="math-btn bg-gray-100 hover:bg-gray-200 p-2 rounded">xʸ</button>
+                        <button onclick="insertMath('/')" class="math-btn bg-gray-100 hover:bg-gray-200 p-2 rounded">÷</button>
+                        <button onclick="insertMath('(')" class="math-btn bg-gray-100 hover:bg-gray-200 p-2 rounded">(</button>
+                        <button onclick="insertMath(')')" class="math-btn bg-gray-100 hover:bg-gray-200 p-2 rounded">)</button>
+                        <button onclick="insertMath('sin(')" class="math-btn bg-gray-100 hover:bg-gray-200 p-2 rounded text-xs">sin</button>
+                        <button onclick="insertMath('cos(')" class="math-btn bg-gray-100 hover:bg-gray-200 p-2 rounded text-xs">cos</button>
+                        <button onclick="insertMath('log(')" class="math-btn bg-gray-100 hover:bg-gray-200 p-2 rounded text-xs">log</button>
+                        <button onclick="insertMath('pi')" class="math-btn bg-gray-100 hover:bg-gray-200 p-2 rounded text-xs">π</button>
+                    </div>
+
+                    <!-- Input Area -->
+                    <div class="relative mb-4">
+                        <textarea id="expression-input" rows="3" 
+                            class="w-full p-4 text-xl font-mono border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:ring-0 outline-none resize-none transition-colors" 
+                            placeholder="Ví dụ: x2 - 1 = 3  hoặc  3xy + 5"></textarea>
+                        
+                        <div id="validation-msg" class="absolute bottom-2 right-2 text-xs font-bold text-red-500 hidden bg-white px-2 py-1 rounded shadow border border-red-100">
+                            Chứa ký tự lạ!
+                        </div>
+                    </div>
+
+                    <button id="btn-calc" onclick="calculate()" class="w-full bg-green-600 text-white py-3 rounded-lg font-bold shadow hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-lg">
+                        Xử Lý & Hiển Thị Kết Quả
+                    </button>
+                </div>
+
+                <!-- STEP 3: Results -->
+                <div id="step-3" class="hidden fade-in">
+                    <div class="flex justify-between items-center mb-4 border-b pb-2">
+                        <h2 class="text-xl font-bold text-green-700">Kết quả</h2>
+                        <button onclick="backToStep2()" class="text-sm text-blue-600 hover:underline">← Nhập lại</button>
+                    </div>
+
+                    <!-- 1. EQUATION MODE (Has =) -->
+                    <div id="mode-equation" class="hidden space-y-4">
+                        <div class="bg-indigo-50 p-4 rounded-lg border border-indigo-200">
+                            <h3 class="font-bold text-indigo-900 mb-2 border-b border-indigo-200 pb-1">Các nghiệm tìm được:</h3>
+                            <div id="eq-results" class="space-y-4">Loading...</div>
+                        </div>
+                    </div>
+
+                    <!-- 2. EXPRESSION MODE (No =) -->
+                    <div id="mode-expression" class="hidden space-y-6">
+                        
+                        <!-- Rút gọn -->
+                        <div class="bg-gray-50 p-4 rounded border border-gray-200">
+                            <div class="text-xs text-gray-500 uppercase font-bold mb-1">Rút gọn:</div>
+                            <div id="expr-simplified" class="text-xl overflow-x-auto py-2">---</div>
+                        </div>
+
+                        <!-- Tìm nghiệm (Roots) -->
+                        <div class="border-l-4 border-red-500 pl-4">
+                            <h3 class="font-bold text-gray-800">1. Nghiệm (khi = 0)</h3>
+                            <div id="expr-roots" class="mt-2 text-gray-700 overflow-x-auto">---</div>
+                        </div>
+
+                        <!-- Cực trị (Min/Max) -->
+                        <div class="border-l-4 border-purple-500 pl-4">
+                            <h3 class="font-bold text-gray-800">2. Cực trị (Gợi ý)</h3>
+                            <div id="expr-extrema" class="mt-2 text-gray-700 space-y-2">---</div>
+                        </div>
+
+                        <!-- Evaluation -->
+                        <div class="bg-green-50 p-4 rounded border border-green-200">
+                            <h3 class="font-bold text-green-800 mb-2 border-b border-green-200 pb-1">3. Tính giá trị</h3>
+                            <div id="eval-container" class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-3">
+                                <!-- Inputs inserted here -->
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <button onclick="evaluateExpr()" class="bg-green-600 text-white px-4 py-2 rounded text-sm hover:bg-green-700 font-bold">Tính ngay</button>
+                                <div class="text-right">
+                                    <span class="text-xs text-gray-500 block">Kết quả:</span>
+                                    <span id="eval-result" class="text-2xl font-bold text-green-700">---</span>
+                                </div>
+                            </div>
+                            <div id="eval-error" class="text-red-600 text-xs mt-2 hidden font-bold"></div>
+                        </div>
+
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIG ---
+        const SYSTEM_FUNCTIONS = ['sqrt', 'sin', 'cos', 'tan', 'log', 'ln', 'exp', 'abs', 'pi', 'e'];
+        let state = {
+            numVars: 1,
+            vars: [],
+            expression: '', // Raw input
+            formattedExpression: '', // For math engine (x^3, 3*x)
+            history: []
+        };
+
+        // --- INIT & STEP 1 ---
+        window.onload = function() { generateVarInputs(); };
+
+        function generateVarInputs() {
+            const val = Math.min(Math.max(parseInt(document.getElementById('num-vars-input').value) || 1, 1), 10);
+            document.getElementById('num-vars-input').value = val;
+            state.numVars = val;
+
+            const container = document.getElementById('dynamic-vars-container');
+            container.innerHTML = '';
+            const defaultNames = ['x', 'y', 'z', 'a', 'b', 'c', 'd', 'u', 'v', 't'];
+
+            for (let i = 0; i < val; i++) {
+                container.innerHTML += `
+                    <input type="text" id="var-name-${i}" value="${defaultNames[i]||'x'+i}" 
+                           class="w-full p-2 text-center border rounded bg-slate-50 font-bold text-gray-700 focus:bg-white outline-none">
+                `;
+            }
+        }
+
+        function goToStep2() {
+            state.vars = [];
+            for(let i=0; i<state.numVars; i++) {
+                const v = document.getElementById(`var-name-${i}`).value.trim();
+                if(!/^[a-zA-Z]+$/.test(v) || SYSTEM_FUNCTIONS.includes(v.toLowerCase())) {
+                    alert(`Tên biến "${v}" không hợp lệ hoặc trùng hàm hệ thống.`); return;
+                }
+                state.vars.push(v);
+            }
+            if(new Set(state.vars).size !== state.vars.length) { alert("Tên biến không được trùng nhau!"); return; }
+
+            document.getElementById('step-1').classList.add('hidden');
+            document.getElementById('step-2').classList.remove('hidden');
+            setupInputValidation();
+        }
+
+        function resetApp() {
+            document.getElementById('step-2').classList.add('hidden');
+            document.getElementById('step-3').classList.add('hidden');
+            document.getElementById('step-1').classList.remove('hidden');
+            document.getElementById('expression-input').value = '';
+        }
+        
+        function backToStep2() {
+            document.getElementById('step-3').classList.add('hidden');
+            document.getElementById('step-2').classList.remove('hidden');
+        }
+
+        function toggleHistory() {
+            document.getElementById('history-sidebar').classList.toggle('hidden');
+        }
+
+        // --- INPUT HANDLING ---
+        function insertMath(str) {
+            const input = document.getElementById('expression-input');
+            const start = input.selectionStart;
+            input.value = input.value.substring(0, start) + str + input.value.substring(input.selectionEnd);
+            input.focus();
+            if (str.includes('(')) input.selectionEnd = start + str.length;
+            validateInput();
+        }
+
+        function setupInputValidation() {
+            const input = document.getElementById('expression-input');
+            const newEl = input.cloneNode(true);
+            input.parentNode.replaceChild(newEl, input);
+            newEl.addEventListener('input', validateInput);
+        }
+
+        function validateInput() {
+            const input = document.getElementById('expression-input');
+            const btn = document.getElementById('btn-calc');
+            const msg = document.getElementById('validation-msg');
+            
+            // Allow basic math chars + vars
+            const words = input.value.match(/[a-zA-Z]+/g);
+            let isValid = true;
+            if(words) {
+                const allowed = [...state.vars, ...SYSTEM_FUNCTIONS];
+                for(let w of words) {
+                    if(allowed.includes(w)) continue;
+                    let isImplicitChain = true;
+                    for(let char of w) {
+                        if(!state.vars.includes(char)) {
+                            isImplicitChain = false;
+                            break;
+                        }
+                    }
+                    if(isImplicitChain) continue;
+                    isValid = false;
+                    break;
+                }
+            }
+
+            if(!isValid) {
+                input.classList.add('border-red-500', 'bg-red-50');
+                msg.classList.remove('hidden');
+                btn.disabled = true;
+            } else {
+                input.classList.remove('border-red-500', 'bg-red-50');
+                msg.classList.add('hidden');
+                btn.disabled = false;
+            }
+        }
+
+        // --- PRE-PROCESSING ---
+        function preprocessInput(str) {
+            // Convert x2 -> x^2
+            let processed = str.replace(/([a-zA-Z])(\d+)/g, '$1^$2');
+            return processed;
+        }
+        
+        function cleanTeX(tex) {
+            return tex.replace(/\\cdot/g, '');
+        }
+
+        // --- CALCULATION CORE ---
+        function calculate() {
+            const raw = document.getElementById('expression-input').value;
+            if(!raw.trim()) return;
+
+            const proc = preprocessInput(raw);
+            state.expression = raw; 
+            state.formattedExpression = proc;
+
+            try {
+                document.getElementById('step-2').classList.add('hidden');
+                document.getElementById('step-3').classList.remove('hidden');
+
+                if(raw.includes('=')) {
+                    document.getElementById('mode-equation').classList.remove('hidden');
+                    document.getElementById('mode-expression').classList.add('hidden');
+                    solveEquation(proc);
+                } else {
+                    document.getElementById('mode-equation').classList.add('hidden');
+                    document.getElementById('mode-expression').classList.remove('hidden');
+                    analyzeExpression(proc);
+                }
+                
+                addToHistory(raw);
+
+            } catch(e) {
+                alert("Lỗi tính toán: " + e.message);
+                console.error(e);
+            }
+        }
+
+        function renderTex(id, latex) {
+            const el = document.getElementById(id);
+            el.innerHTML = `$$${latex}$$`;
+            if(window.MathJax) MathJax.typesetPromise([el]);
+        }
+
+        // --- 1. SOLVE EQUATION (=) ---
+        function solveEquation(eq) {
+            const container = document.getElementById('eq-results');
+            container.innerHTML = '';
+
+            let hasResult = false;
+            
+            // 1. Identity/Contradiction Check
+            const parts = eq.split('=');
+            if(parts.length === 2) {
+                try {
+                    const diff = nerdamer(`${parts[0]} - (${parts[1]})`).simplify().toString();
+                    if(diff === '0') {
+                        container.innerHTML = '<div class="text-green-600 font-bold p-3 bg-green-50 rounded">Luôn đúng với mọi giá trị.</div>';
+                        return;
+                    }
+                    if(!isNaN(parseFloat(diff)) && parseFloat(diff) !== 0) {
+                        container.innerHTML = '<div class="text-red-600 font-bold p-3 bg-red-50 rounded">Vô nghiệm.</div>';
+                        return;
+                    }
+                } catch(e){}
+            }
+
+            // 2. Solve per variable
+            state.vars.forEach(v => {
+                try {
+                    const sol = nerdamer.solve(eq, v);
+                    const solStr = sol.toString(); // format: "[2, -2]" or just value
+                    
+                    // Parse the array string to clean roots
+                    let roots = [];
+                    if (solStr.startsWith('[') && solStr.endsWith(']')) {
+                         roots = solStr.substring(1, solStr.length - 1).split(',');
+                    } else if (solStr !== '') {
+                        roots = [solStr];
+                    }
+
+                    if(roots.length > 0 && solStr !== '[]') {
+                        const div = document.createElement('div');
+                        div.className = "bg-white p-3 rounded border shadow-sm";
+                        
+                        let html = `<div class="text-xs text-gray-500 font-bold uppercase mb-2">Nghiệm theo ${v}:</div>`;
+                        
+                        // Render each root individually
+                        roots.forEach(root => {
+                            const trimmed = root.trim();
+                            if(!trimmed) return;
+                            const latex = cleanTeX(nerdamer(trimmed).toTeX());
+                            html += `<div class="mb-2 text-lg">$$${v} = ${latex}$$</div>`;
+                        });
+                        
+                        div.innerHTML = html;
+                        container.appendChild(div);
+                        if(window.MathJax) MathJax.typesetPromise([div]);
+                        hasResult = true;
+                    }
+                } catch(e) {}
+            });
+
+            if(!hasResult) container.innerHTML = '<div class="text-orange-500 italic">Không tìm thấy nghiệm cụ thể (Hoặc quá phức tạp).</div>';
+        }
+
+        // --- 2. ANALYZE EXPRESSION (No =) ---
+        function analyzeExpression(expr) {
+            // Simplify
+            const simplified = nerdamer(expr).expand(); 
+            renderTex('expr-simplified', cleanTeX(simplified.toTeX()));
+
+            // Roots
+            const rootsContainer = document.getElementById('expr-roots');
+            rootsContainer.innerHTML = '';
+            let hasRoots = false;
+            
+            if(state.vars.length > 0) {
+                try {
+                    const v = state.vars[0]; 
+                    const roots = nerdamer.solve(expr, v);
+                    const rootsStr = roots.toString();
+                    
+                    if(rootsStr !== '[]') {
+                        // Clean vector brackets for display
+                        let cleanR = rootsStr;
+                        if(rootsStr.startsWith('[') && rootsStr.endsWith(']')) {
+                            cleanR = rootsStr.substring(1, rootsStr.length-1);
+                        }
+                        
+                        // Render prettier set notation
+                        // We iterate to cleanTeX each root if possible, but simplest is treating list
+                        // Let's split and re-join for cleaner LaTeX
+                        const rootList = cleanR.split(',').map(r => cleanTeX(nerdamer(r).toTeX())).join(', ');
+                        
+                        renderTex('expr-roots', `${v} \\in \\{ ${rootList} \\}`);
+                        hasRoots = true;
+                    }
+                } catch(e){}
+            }
+            if(!hasRoots) document.getElementById('expr-roots').innerText = "Vô nghiệm thực.";
+
+            // Extrema
+            const extContainer = document.getElementById('expr-extrema');
+            extContainer.innerHTML = '';
+            
+            if(state.vars.length === 1) {
+                try {
+                    const v = state.vars[0];
+                    const diff = nerdamer(`diff(${expr}, ${v})`);
+                    const critPoints = nerdamer.solve(diff.toString(), v); 
+                    
+                    let html = `<div class="mb-2 text-sm">Đạo hàm: $f'(${v}) = ${cleanTeX(diff.toTeX())}$</div>`;
+                    
+                    let critList = [];
+                    const critStr = critPoints.toString();
+                    if(critStr.startsWith('[') && critStr.endsWith(']')) {
+                        critList = critStr.substring(1, critStr.length-1).split(',');
+                    } else if (critStr !== '') {
+                        critList = [critStr];
+                    }
+
+                    if(critList.length > 0 && critStr !== '[]') {
+                        html += `<ul class="list-disc pl-5 text-sm space-y-1">`;
+                        critList.forEach(cp => {
+                            if(!cp) return;
+                            try {
+                                const val = nerdamer(expr, {[v]: cp}).evaluate().text();
+                                const diff2 = nerdamer(`diff(${diff.toString()}, ${v})`);
+                                const val2 = nerdamer(diff2.toString(), {[v]: cp}).evaluate().text();
+                                let type = "Cực trị";
+                                if(!isNaN(val2)) {
+                                    if(parseFloat(val2) > 0) type = "Cực Tiểu";
+                                    if(parseFloat(val2) < 0) type = "Cực Đại";
+                                }
+                                html += `<li>Tại $${v} = ${cleanTeX(nerdamer(cp).toTeX())}$ $\\Rightarrow f(${v}) \\approx ${val}$ (${type})</li>`;
+                            } catch(err) {
+                                html += `<li>Tại $${v} = ${cp}$</li>`;
+                            }
+                        });
+                        html += `</ul>`;
+                    } else {
+                        html += `<div class="text-sm italic">Hàm đơn điệu (không có cực trị).</div>`;
+                    }
+                    extContainer.innerHTML = html;
+                    if(window.MathJax) MathJax.typesetPromise([extContainer]);
+
+                } catch(e) {
+                    extContainer.innerText = "Hàm quá phức tạp.";
+                }
+            } else {
+                extContainer.innerHTML = `<div class="text-sm">Đạo hàm riêng:</div>`;
+                state.vars.forEach(v => {
+                     const d = cleanTeX(nerdamer(`diff(${expr}, ${v})`).toTeX());
+                     extContainer.innerHTML += `<div class="ml-4 mt-1">$ \\frac{\\partial f}{\\partial ${v}} = ${d} $</div>`;
+                });
+                if(window.MathJax) MathJax.typesetPromise([extContainer]);
+            }
+
+            setupEval();
+        }
+
+        // --- EVALUATION ---
+        function setupEval() {
+            const box = document.getElementById('eval-container');
+            box.innerHTML = '';
+            state.vars.forEach(v => {
+                box.innerHTML += `
+                    <div class="flex items-center border rounded bg-white px-2 py-1">
+                        <span class="font-bold text-gray-500 mr-2 italic">${v}=</span>
+                        <input type="number" id="eval-${v}" class="w-full outline-none font-bold text-green-700">
+                    </div>
+                `;
+            });
+            document.getElementById('eval-result').innerText = "---";
+        }
+
+        function evaluateExpr() {
+            try {
+                let scope = {};
+                for(let v of state.vars) {
+                    const val = document.getElementById(`eval-${v}`).value;
+                    if(val === '') throw new Error(`Nhập giá trị cho ${v}`);
+                    scope[v] = val;
+                }
+                const res = nerdamer(state.formattedExpression, scope).evaluate().text();
+                if(['Infinity', '-Infinity', 'NaN'].includes(res)) throw new Error("Không xác định");
+                
+                document.getElementById('eval-result').innerText = res;
+                document.getElementById('eval-error').classList.add('hidden');
+            } catch(e) {
+                document.getElementById('eval-error').innerText = e.message;
+                document.getElementById('eval-error').classList.remove('hidden');
+                document.getElementById('eval-result').innerText = "Err";
+            }
+        }
+
+        // --- HISTORY ---
+        function addToHistory(input) {
+            state.history.unshift(input);
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const el = document.getElementById('history-list');
+            el.innerHTML = '';
+            state.history.forEach((h, idx) => {
+                const div = document.createElement('div');
+                div.className = "bg-white p-2 border rounded shadow-sm hover:bg-blue-50 cursor-pointer text-sm font-mono break-all";
+                div.innerText = h;
+                div.onclick = () => {
+                    document.getElementById('expression-input').value = h;
+                    calculate(); 
+                };
+                el.appendChild(div);
+            });
+        }
+        
+        function clearHistory() {
+            state.history = [];
+            renderHistory();
+        }
+    </script>
+</body>
+</html>
